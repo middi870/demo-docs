@@ -1,0 +1,28 @@
+{
+  "posts": [
+    {
+      "slug": "getting-started",
+      "title": "Getting Started with This Blog Engine",
+      "date": "2024-01-15",
+      "author": "You",
+      "description": "A walkthrough of how this static Markdown blog engine works, with tips for adding and managing posts.",
+      "tags": ["meta", "guide"]
+    },
+    {
+      "slug": "markdown-showcase",
+      "title": "Markdown Feature Showcase",
+      "date": "2024-01-10",
+      "author": "You",
+      "description": "Demonstrating all supported Markdown features: code blocks, tables, blockquotes, and more.",
+      "tags": ["markdown", "demo"]
+    },
+    {
+      "slug": "deploying-to-github-pages",
+      "title": "Deploying to GitHub Pages",
+      "date": "2024-01-05",
+      "author": "You",
+      "description": "Step-by-step guide to deploying this blog to GitHub Pages — no CI/CD required.",
+      "tags": ["devops", "guide"]
+    }
+  ]
+}
