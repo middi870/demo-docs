@@ -188,16 +188,121 @@
     #post-list {
       flex: 1;
       overflow-y: auto;
-      padding: 4px 8px 20px;
+      padding: 4px 4px 20px;
     }
 
     #post-list::-webkit-scrollbar { width: 4px; }
     #post-list::-webkit-scrollbar-track { background: transparent; }
     #post-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
 
+    /* ── VS Code–style recursive tree ───────────────────── */
+
+    /* Every row (folder or file) is a flex row with depth-based padding-left */
+    .tree-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding-top: 5px;
+      padding-bottom: 5px;
+      padding-right: 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      user-select: none;
+      transition: background var(--transition);
+      border: 1px solid transparent;
+      margin-bottom: 1px;
+      text-decoration: none;
+      min-width: 0;
+    }
+
+    .tree-row:hover { background: var(--bg-hover); }
+
+    /* Folder row */
+    .tree-folder-row { color: var(--text-secondary); }
+
+    /* Chevron — rotates when open */
+    .tree-chevron {
+      flex-shrink: 0;
+      color: var(--text-muted);
+      transition: transform 0.18s ease;
+      margin-right: 1px;
+    }
+    .tree-folder.open > .tree-folder-row .tree-chevron { transform: rotate(90deg); }
+
+    /* Icons */
+    .tree-icon { flex-shrink: 0; }
+    .tree-folder-icon { color: var(--text-muted); transition: color var(--transition); }
+    .tree-folder.open > .tree-folder-row .tree-folder-icon { color: #e8c07a; }
+    .tree-file-icon { color: var(--text-muted); }
+
+    /* Label text */
+    .tree-label {
+      font-size: 13px;
+      font-weight: 400;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .tree-folder-row .tree-label {
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 500;
+      transition: color var(--transition);
+    }
+    .tree-folder.open > .tree-folder-row .tree-label { color: var(--text-primary); }
+
+    .tree-file-row .tree-label { color: var(--text-primary); }
+    .tree-file-row.active .tree-label { color: var(--accent); }
+
+    /* Active file highlight */
+    .tree-file-row.active {
+      background: var(--bg-active);
+      border-color: var(--border);
+    }
+
+    /* Collapsible children */
+    .tree-children {
+      overflow: hidden;
+      max-height: 0;
+      transition: max-height 0.22s ease;
+    }
+    .tree-folder.open > .tree-children {
+      max-height: 9999px;
+      transition: max-height 0.4s ease;
+    }
+
+    /* Indent guide line — drawn on the children container */
+    .tree-children-inner {
+      position: relative;
+    }
+    .tree-children-inner::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 4px;
+      left: var(--guide-left, 16px);
+      width: 1px;
+      background: var(--border-subtle);
+    }
+    .tree-folder.open > .tree-children > .tree-children-inner::before {
+      background: var(--border);
+    }
+
+    /* File meta (date / tags) shown below title */
+    .tree-file-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 1px;
+      padding-left: 22px; /* align under label, past icon */
+    }
+
     .post-item {
       display: block;
-      padding: 9px 10px;
+      padding: 8px 10px;
       border-radius: var(--radius-sm);
       text-decoration: none;
       cursor: pointer;
@@ -214,7 +319,7 @@
     }
 
     .post-item-title {
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 400;
       color: var(--text-primary);
       line-height: 1.4;
@@ -928,6 +1033,156 @@ function buildTagFilter() {
 }
 
 // ─────────────────────────────────────────────────
+//  Folder open/closed state  { "full/path": bool }
+// ─────────────────────────────────────────────────
+const folderState = {};
+
+// All ancestor paths of a slug:  "A/B/C/file" → ["A", "A/B", "A/B/C"]
+function ancestorPaths(slug) {
+  const parts = slug.split('/');
+  const result = [];
+  for (let i = 1; i < parts.length; i++) result.push(parts.slice(0, i).join('/'));
+  return result;
+}
+
+function isFolderOpen(path) {
+  if (path in folderState) return folderState[path];
+  if (activeSlug) return ancestorPaths(activeSlug).includes(path);
+  return false;
+}
+
+function openAncestors(slug) {
+  ancestorPaths(slug).forEach(p => { folderState[p] = true; });
+}
+
+// ─────────────────────────────────────────────────
+//  Build recursive tree from flat post list
+//  Node: { name, path, folders: Map, posts: [] }
+// ─────────────────────────────────────────────────
+function buildTree(posts) {
+  const root = { name: '', path: '', folders: new Map(), posts: [] };
+  posts.forEach(post => {
+    const parts = post.slug.split('/');
+    let node = root;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const seg      = parts[i];
+      const fullPath = parts.slice(0, i + 1).join('/');
+      if (!node.folders.has(seg)) {
+        node.folders.set(seg, { name: seg, path: fullPath, folders: new Map(), posts: [] });
+      }
+      node = node.folders.get(seg);
+    }
+    node.posts.push(post);
+  });
+  return root;
+}
+
+// ─────────────────────────────────────────────────
+//  SVG icons
+// ─────────────────────────────────────────────────
+const SVG_CHEVRON = `<svg class="tree-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>`;
+const SVG_FOLDER  = `<svg class="tree-icon tree-folder-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`;
+const SVG_FILE    = `<svg class="tree-icon tree-file-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`;
+
+// ─────────────────────────────────────────────────
+//  Recursive tree renderer
+//  depth 0 = top level; each level adds INDENT_PX
+// ─────────────────────────────────────────────────
+const INDENT_PX = 14;
+const BASE_PX   = 10;
+
+function renderTreeNode(node, depth) {
+  let html = '';
+  const indent = BASE_PX + depth * INDENT_PX;
+
+  // Folders first (alphabetical)
+  [...node.folders.values()]
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .forEach(folder => {
+      const open      = isFolderOpen(folder.path);
+      const label     = folder.name.replace(/_/g, ' ');
+      // Guide line sits at the folder row's left padding + half icon width
+      const guideLeft = indent + 5;
+      html += `
+        <div class="tree-folder ${open ? 'open' : ''}" data-path="${folder.path}">
+          <div class="tree-row tree-folder-row" data-path="${folder.path}" style="padding-left:${indent}px">
+            ${SVG_CHEVRON}${SVG_FOLDER}
+            <span class="tree-label">${label}</span>
+          </div>
+          <div class="tree-children">
+            <div class="tree-children-inner" style="--guide-left:${guideLeft}px">
+              ${renderTreeNode(folder, depth + 1)}
+            </div>
+          </div>
+        </div>`;
+    });
+
+  // Files
+  node.posts.forEach(post => {
+    const isActive = post.slug === activeSlug;
+    const tag      = (post.tags || [])[0];
+    html += `
+      <a class="tree-row tree-file-row ${isActive ? 'active' : ''}"
+         data-slug="${post.slug}" style="padding-left:${indent}px">
+        ${SVG_FILE}
+        <span class="tree-label">${post.title}</span>
+        ${tag ? `<span class="post-tag" style="margin-left:auto;flex-shrink:0">${tag}</span>` : ''}
+      </a>`;
+  });
+
+  return html;
+}
+
+// ─────────────────────────────────────────────────
+//  Render sidebar post list (entry point)
+// ─────────────────────────────────────────────────
+function renderPostList(posts) {
+  if (!posts.length) {
+    postList.innerHTML = `<div class="no-results">No posts found.</div>`;
+    return;
+  }
+
+  const tree = buildTree(posts);
+
+  if (!tree.folders.size) {
+    // Flat list — no tree chrome
+    postList.innerHTML = posts.map(post => {
+      const isActive = post.slug === activeSlug;
+      return `<a class="post-item ${isActive ? 'active' : ''}" data-slug="${post.slug}">
+        <div class="post-item-title">${post.title}</div>
+        <div class="post-item-meta">
+          ${post.date ? `<span class="post-item-date">${formatDate(post.date)}</span>` : ''}
+          ${(post.tags||[]).slice(0,2).map(t=>`<span class="post-tag">${t}</span>`).join('')}
+        </div>
+      </a>`;
+    }).join('');
+  } else {
+    postList.innerHTML = renderTreeNode(tree, 0);
+
+  }
+
+  // Bind folder toggle
+  postList.querySelectorAll('.tree-folder-row').forEach(row => {
+    row.addEventListener('click', () => {
+      const path  = row.dataset.path;
+      const group = row.closest('.tree-folder');
+      const open  = group.classList.contains('open');
+      folderState[path] = !open;
+      group.classList.toggle('open', !open);
+    });
+  });
+
+  // Bind file click
+  postList.querySelectorAll('.tree-file-row, .post-item[data-slug]').forEach(el => {
+    el.addEventListener('click', e => {
+      e.preventDefault();
+      navigateTo(el.dataset.slug);
+      closeMobileSidebar();
+    });
+  });
+}
+
+// ─────────────────────────────────────────────────
 //  Filtering
 // ─────────────────────────────────────────────────
 function applyFilters() {
@@ -940,6 +1195,8 @@ function applyFilters() {
       (p.description||'').toLowerCase().includes(q) ||
       (p.tags||[]).some(t => t.toLowerCase().includes(q))
     );
+    // Auto-expand ALL ancestor folders of matching posts
+    posts.forEach(p => openAncestors(p.slug));
   }
   renderPostList(posts);
 }
@@ -950,44 +1207,11 @@ searchInput.addEventListener('input', () => {
 });
 
 // ─────────────────────────────────────────────────
-//  Render sidebar post list
-// ─────────────────────────────────────────────────
-function renderPostList(posts) {
-  if (!posts.length) {
-    postList.innerHTML = `<div class="no-results">No posts found.</div>`;
-    return;
-  }
-
-  postList.innerHTML = posts.map(p => {
-    const tagHtml = (p.tags||[]).slice(0,2).map(t => `<span class="post-tag">${t}</span>`).join('');
-    const isActive = p.slug === activeSlug;
-    return `
-      <a class="post-item ${isActive ? 'active' : ''}"
-         href="#${p.slug}"
-         data-slug="${p.slug}">
-        <div class="post-item-title">${p.title}</div>
-        <div class="post-item-meta">
-          ${p.date ? `<span class="post-item-date">${formatDate(p.date)}</span>` : ''}
-          ${tagHtml}
-        </div>
-      </a>`;
-  }).join('');
-
-  postList.querySelectorAll('.post-item').forEach(el => {
-    el.addEventListener('click', e => {
-      e.preventDefault();
-      const slug = el.dataset.slug;
-      navigateTo(slug);
-      closeMobileSidebar();
-    });
-  });
-}
-
-// ─────────────────────────────────────────────────
 //  Navigation
 // ─────────────────────────────────────────────────
 function navigateTo(slug) {
   if (!slug) return navigateHome();
+  openAncestors(slug);  // open every ancestor folder in the tree
   history.pushState(null, '', `#${slug}`);
   loadPost(slug);
 }
@@ -1131,6 +1355,7 @@ overlay.addEventListener('click', closeMobileSidebar);
 function handleRoute() {
   const hash = window.location.hash.slice(1);
   if (hash && hash !== '/') {
+    openAncestors(hash);  // expand full path on deep-link arrival
     loadPost(hash);
   } else {
     showHome();

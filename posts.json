@@ -1,7 +1,7 @@
 {
   "posts": [
     {
-      "slug": "getting-started",
+      "slug": "instruct/getting-started",
       "title": "Getting Started with This Blog Engine",
       "date": "2024-01-15",
       "author": "You",
@@ -9,7 +9,7 @@
       "tags": ["meta", "guide"]
     },
     {
-      "slug": "markdown-showcase",
+      "slug": "instruct/markdown-showcase",
       "title": "Markdown Feature Showcase",
       "date": "2024-01-10",
       "author": "You",
@@ -17,12 +17,69 @@
       "tags": ["markdown", "demo"]
     },
     {
-      "slug": "deploying-to-github-pages",
+      "slug": "instruct/deploying-to-github-pages",
       "title": "Deploying to GitHub Pages",
       "date": "2024-01-05",
       "author": "You",
       "description": "Step-by-step guide to deploying this blog to GitHub Pages — no CI/CD required.",
       "tags": ["devops", "guide"]
+    },
+    {
+      "slug": "Practical_Learn/rust-day-1",
+      "title": "Rust Day 1 with ChatGPT",
+      "date": "2024-01-15",
+      "author": "You",
+      "description": "A Starting Day for Project_Learn/ Day 1. Learning with ChatGPT",
+      "tags": ["meta", "guide"]
+    },
+    {
+      "slug": "Practical_Learn/rust-day-2",
+      "title": "Rust Day 2 with ChatGPT",
+      "date": "2024-01-15",
+      "author": "You",
+      "description": "A Starting Day for Project_Learn/ Day 1. Learning with ChatGPT",
+      "tags": ["meta", "markdown"]
+    },
+    {
+      "slug": "Practical_Learn/rust-day-3",
+      "title": "Rust Day 3 with ChatGPT",
+      "date": "2024-01-15",
+      "author": "You",
+      "description": "A Starting Day for Project_Learn/ Day 1. Learning with ChatGPT",
+      "tags": ["meta", "guide"]
+    },
+    {
+      "slug": "Practical_Learn/rust-day-4",
+      "title": "Rust Day 4 with ChatGPT",
+      "date": "2024-01-15",
+      "author": "You",
+      "description": "A Starting Day for Project_Learn/ Day 4. Learning with ChatGPT",
+      "tags": ["meta", "guide"]
+    },
+    {
+      "slug": "Practical_Learn/rust-day-5",
+      "title": "Rust Day 5 with ChatGPT",
+      "date": "2024-01-15",
+      "author": "You",
+      "description": "A Starting Day for Project_Learn/ Day 5. Learning with ChatGPT",
+      "tags": ["meta", "guide"]
+    },
+    {
+      "slug": "Practical_Learn/rust-day-6",
+      "title": "Rust Day 6 with ChatGPT",
+      "date": "2024-01-15",
+      "author": "You",
+      "description": "A Starting Day for Project_Learn/ Day 6. Learning with ChatGPT",
+      "tags": ["meta", "guide"]
+    },
+    {
+      "slug": "Practical_Learn/Day-1/rust-day-1",
+      "title": "My code with Rust Day 1 with ChatGPT",
+      "date": "2024-01-15",
+      "author": "You",
+      "tags": ["meta", "guide"],
+      "description": "A Starting Day for Project_Learn/ Day 1. Learning with ChatGPT"
+
     }
   ]
 }
